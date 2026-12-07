@@ -12,6 +12,8 @@ interface ChessBoardContainerProps {
   playerColor?: PieceColor;
   allowBothSides?: boolean;
   lastMove?: { from: Square; to: Square; quality?: MoveQuality } | null;
+  wrongMoveSquare?: Square | null;
+  maxWidthClass?: string;
 }
 
 export const ChessBoardContainer: React.FC<ChessBoardContainerProps> = ({
@@ -22,7 +24,9 @@ export const ChessBoardContainer: React.FC<ChessBoardContainerProps> = ({
   isEngineThinking,
   playerColor = 'w',
   allowBothSides = false,
-  lastMove
+  lastMove,
+  wrongMoveSquare = null,
+  maxWidthClass = 'max-w-[684px]'
 }) => {
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [possibleMoves, setPossibleMoves] = useState<Square[]>([]);
@@ -126,8 +130,17 @@ export const ChessBoardContainer: React.FC<ChessBoardContainerProps> = ({
     }
   }
 
+  // Wrong / Off-book move red flash highlight
+  if (wrongMoveSquare) {
+    customSquareStyles[wrongMoveSquare] = {
+      backgroundColor: 'rgba(239, 68, 68, 0.68)',
+      boxShadow: 'inset 0 0 0 3px rgba(248, 113, 113, 0.95)',
+      transition: 'background-color 150ms ease-in-out'
+    };
+  }
+
   return (
-    <div className="relative w-full aspect-square max-w-[684px] mx-auto overflow-hidden shadow-2xl select-none rounded-[4px] border border-black/40">
+    <div className={`relative w-full aspect-square ${maxWidthClass} mx-auto overflow-hidden shadow-2xl select-none rounded-[4px] border border-black/40`}>
       <Chessboard
         position={game.fen()}
         boardOrientation={boardOrientation}
@@ -155,6 +168,14 @@ export const ChessBoardContainer: React.FC<ChessBoardContainerProps> = ({
         <MoveBadgeOverlay
           targetSquare={lastMove.to}
           quality={lastMove.quality}
+          boardOrientation={boardOrientation}
+        />
+      )}
+
+      {/* Wrong Move '✕' Badge Overlay (Opening Trainer Practice Mode) */}
+      {wrongMoveSquare && (
+        <WrongMoveBadgeOverlay
+          targetSquare={wrongMoveSquare}
           boardOrientation={boardOrientation}
         />
       )}
@@ -216,6 +237,29 @@ const MoveBadgeOverlay: React.FC<{
       className={`absolute z-10 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shadow-md border border-white/50 pointer-events-none select-none ${bg}`}
     >
       {text}
+    </div>
+  );
+};
+
+const WrongMoveBadgeOverlay: React.FC<{
+  targetSquare: Square;
+  boardOrientation: 'white' | 'black';
+}> = ({ targetSquare, boardOrientation }) => {
+  const file = targetSquare.charCodeAt(0) - 97;
+  const rank = parseInt(targetSquare[1]) - 1;
+
+  const col = boardOrientation === 'white' ? file : 7 - file;
+  const row = boardOrientation === 'white' ? 7 - rank : rank;
+
+  const leftPercent = col * 12.5 + 8.8;
+  const topPercent = row * 12.5 + 0.8;
+
+  return (
+    <div
+      style={{ left: `${leftPercent}%`, top: `${topPercent}%` }}
+      className="absolute z-20 w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black shadow-lg border border-white/70 bg-red-600 text-white pointer-events-none select-none animate-bounce"
+    >
+      ✕
     </div>
   );
 };
