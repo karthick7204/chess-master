@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { ComputerBot, COMPUTER_BOTS, PieceColor } from '../../types/chess';
-import { RotateCcw, Undo2, Flag, ArrowLeftRight, ChevronDown, Check, Bot } from 'lucide-react';
+import { ComputerBot, COMPUTER_BOTS, PieceColor, TimeControl, TIME_CONTROLS } from '../../types/chess';
+import { RotateCcw, Undo2, Flag, ArrowLeftRight, ChevronDown, Check, Bot, Timer } from 'lucide-react';
 
 interface StoredMoveRecord {
   from: string;
@@ -13,6 +13,8 @@ interface VsComputerPanelProps {
   onSelectBot: (bot: ComputerBot) => void;
   playerColor: PieceColor;
   onChangePlayerColor: (color: PieceColor) => void;
+  timeControl: TimeControl;
+  onSelectTimeControl: (tc: TimeControl) => void;
   moves: StoredMoveRecord[];
   viewingIndex: number;
   onSelectMoveIndex: (index: number) => void;
@@ -32,6 +34,8 @@ export const VsComputerPanel: React.FC<VsComputerPanelProps> = ({
   onSelectBot,
   playerColor,
   onChangePlayerColor,
+  timeControl,
+  onSelectTimeControl,
   moves,
   viewingIndex,
   onSelectMoveIndex,
@@ -46,6 +50,25 @@ export const VsComputerPanel: React.FC<VsComputerPanelProps> = ({
   canTakeBack
 }) => {
   const [isBotSelectorOpen, setIsBotSelectorOpen] = useState(false);
+  const [isTimeSelectorOpen, setIsTimeSelectorOpen] = useState(false);
+  const [customMinutes, setCustomMinutes] = useState<number>(10);
+  const [customIncrement, setCustomIncrement] = useState<number>(5);
+
+  const handleApplyCustomTime = () => {
+    const mins = Math.max(1, Math.min(180, Number(customMinutes) || 5));
+    const inc = Math.max(0, Math.min(60, Number(customIncrement) || 0));
+    const customTc: TimeControl = {
+      id: `custom-${mins}+${inc}`,
+      name: inc > 0 ? `${mins} | ${inc}` : `${mins} min`,
+      label: inc > 0 ? `${mins} min + ${inc}s • Custom` : `${mins} min • Custom`,
+      category: 'custom',
+      initialSeconds: mins * 60,
+      incrementSeconds: inc,
+      icon: '⏱️'
+    };
+    onSelectTimeControl(customTc);
+    setIsTimeSelectorOpen(false);
+  };
 
   // Group moves into turn pairs: [ { moveNum: 1, whiteIndex: 1, whiteSan: 'e4', blackIndex: 2, blackSan: 'e5' } ]
   const movePairs: { moveNum: number; whiteIndex?: number; whiteSan?: string; blackIndex?: number; blackSan?: string }[] = [];
@@ -127,11 +150,10 @@ export const VsComputerPanel: React.FC<VsComputerPanelProps> = ({
                         onSelectBot(bot);
                         setIsBotSelectorOpen(false);
                       }}
-                      className={`flex items-center justify-between p-2 rounded-lg text-left transition ${
-                        isSelected
-                          ? 'bg-[#81b64c]/20 border border-[#81b64c]/50 text-white'
-                          : 'bg-[#1e1d1b] hover:bg-[#2b2926] text-zinc-300 border border-transparent'
-                      }`}
+                      className={`flex items-center justify-between p-2 rounded-lg text-left transition ${isSelected
+                        ? 'bg-[#81b64c]/20 border border-[#81b64c]/50 text-white'
+                        : 'bg-[#1e1d1b] hover:bg-[#2b2926] text-zinc-300 border border-transparent'
+                        }`}
                     >
                       <div className="flex items-center gap-2">
                         <span className="text-lg">{bot.avatar}</span>
@@ -152,19 +174,138 @@ export const VsComputerPanel: React.FC<VsComputerPanelProps> = ({
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => onChangePlayerColor('w')}
-                    className={`px-2.5 py-1 rounded text-xs font-semibold transition ${
-                      playerColor === 'w' ? 'bg-[#81b64c] text-white' : 'bg-[#1e1d1b] text-zinc-400 hover:text-white'
-                    }`}
+                    className={`px-2.5 py-1 rounded text-xs font-semibold transition ${playerColor === 'w' ? 'bg-[#81b64c] text-white' : 'bg-[#1e1d1b] text-zinc-400 hover:text-white'
+                      }`}
                   >
                     ⚪ White
                   </button>
                   <button
                     onClick={() => onChangePlayerColor('b')}
-                    className={`px-2.5 py-1 rounded text-xs font-semibold transition ${
-                      playerColor === 'b' ? 'bg-[#81b64c] text-white' : 'bg-[#1e1d1b] text-zinc-400 hover:text-white'
-                    }`}
+                    className={`px-2.5 py-1 rounded text-xs font-semibold transition ${playerColor === 'b' ? 'bg-[#81b64c] text-white' : 'bg-[#1e1d1b] text-zinc-400 hover:text-white'
+                      }`}
                   >
                     ⚫ Black
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Time Control Selector Card */}
+        <div className="bg-[#262522] rounded-xl border border-[#363430] p-3 shadow-md space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-[#81b64c]/15 border border-[#81b64c]/35 flex items-center justify-center text-[#81b64c]">
+                <Timer className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                  <span>Timer:</span>
+                  <span className="text-[#81b64c]">{timeControl.name}</span>
+                </div>
+                <div className="text-[10px] text-zinc-400">{timeControl.label}</div>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setIsTimeSelectorOpen(o => !o)}
+              className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-[#312e2b] hover:bg-[#3d3a36] text-zinc-300 transition flex items-center gap-1"
+            >
+              <span>{isTimeSelectorOpen ? 'Close' : 'Choose'}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform ${isTimeSelectorOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+          </div>
+
+          {/* Quick Preset Pills */}
+          <div className="grid grid-cols-4 gap-1.5 text-[11px]">
+            {['unlimited', '3+0', '5+0', '10+0'].map(id => {
+              const tc = TIME_CONTROLS.find(t => t.id === id) || TIME_CONTROLS[0];
+              const isSelected = tc.id === timeControl.id;
+              return (
+                <button
+                  key={id}
+                  onClick={() => onSelectTimeControl(tc)}
+                  className={`py-1 px-1.5 rounded-md font-semibold text-center transition flex items-center justify-center gap-1 ${
+                    isSelected
+                      ? 'bg-[#81b64c] text-white shadow-sm'
+                      : 'bg-[#1e1d1b] text-zinc-300 hover:bg-[#2b2926]'
+                  }`}
+                >
+                  <span className="text-[11px]">{tc.icon}</span>
+                  <span className="truncate">{tc.name}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Expanded Presets + Custom Timing Picker */}
+          {isTimeSelectorOpen && (
+            <div className="pt-2 border-t border-[#363430] space-y-2.5">
+              <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto custom-scrollbar pr-0.5">
+                {TIME_CONTROLS.map(tc => {
+                  const isSelected = tc.id === timeControl.id;
+                  return (
+                    <button
+                      key={tc.id}
+                      onClick={() => {
+                        onSelectTimeControl(tc);
+                        setIsTimeSelectorOpen(false);
+                      }}
+                      className={`flex items-center justify-between p-2 rounded-lg text-left transition ${
+                        isSelected
+                          ? 'bg-[#81b64c]/20 border border-[#81b64c]/50 text-white'
+                          : 'bg-[#1e1d1b] hover:bg-[#2b2926] text-zinc-300 border border-transparent'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-sm shrink-0">{tc.icon}</span>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-xs truncate">{tc.name}</div>
+                          <div className="text-[9px] text-zinc-400 truncate">{tc.label}</div>
+                        </div>
+                      </div>
+                      {isSelected && <Check className="w-3.5 h-3.5 text-[#81b64c] shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Custom Minutes + Increment Builder */}
+              <div className="p-2.5 rounded-lg bg-[#1c1b18] border border-[#312e2b] space-y-2">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                  Custom Timer
+                </div>
+                <div className="grid grid-cols-3 gap-1.5 items-end">
+                  <div>
+                    <label className="text-[10px] text-zinc-400 block mb-0.5">Minutes</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={180}
+                      value={customMinutes}
+                      onChange={e => setCustomMinutes(parseInt(e.target.value, 10) || 1)}
+                      className="w-full bg-[#262522] text-xs text-white px-2 py-1.5 rounded border border-[#3a3733] focus:outline-none focus:border-[#81b64c]"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-zinc-400 block mb-0.5">+Sec / Move</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={60}
+                      value={customIncrement}
+                      onChange={e => setCustomIncrement(parseInt(e.target.value, 10) || 0)}
+                      className="w-full bg-[#262522] text-xs text-white px-2 py-1.5 rounded border border-[#3a3733] focus:outline-none focus:border-[#81b64c]"
+                    />
+                  </div>
+                  <button
+                    onClick={handleApplyCustomTime}
+                    className="py-1.5 px-2.5 rounded bg-[#81b64c] hover:bg-[#95c95e] text-white text-xs font-bold transition"
+                  >
+                    Apply
                   </button>
                 </div>
               </div>
@@ -176,24 +317,23 @@ export const VsComputerPanel: React.FC<VsComputerPanelProps> = ({
         <div className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-[#262522] border border-[#363430] text-xs">
           <div className="flex items-center gap-2">
             <span
-              className={`w-2.5 h-2.5 rounded-full ${
-                isGameOver
-                  ? 'bg-zinc-500'
-                  : isEngineThinking
+              className={`w-2.5 h-2.5 rounded-full ${isGameOver
+                ? 'bg-zinc-500'
+                : isEngineThinking
                   ? 'bg-amber-400 animate-pulse'
                   : isPlayerTurn
-                  ? 'bg-[#81b64c]'
-                  : 'bg-zinc-500'
-              }`}
+                    ? 'bg-[#81b64c]'
+                    : 'bg-zinc-500'
+                }`}
             />
             <span className="font-semibold text-zinc-200">
               {isGameOver
                 ? 'Game Finished'
                 : isEngineThinking
-                ? `${currentBot.name} is thinking...`
-                : isPlayerTurn
-                ? 'Your turn to move'
-                : `${currentBot.name}'s turn`}
+                  ? `${currentBot.name} is thinking...`
+                  : isPlayerTurn
+                    ? 'Your turn to move'
+                    : `${currentBot.name}'s turn`}
             </span>
           </div>
 
@@ -229,11 +369,10 @@ export const VsComputerPanel: React.FC<VsComputerPanelProps> = ({
                       {p.whiteSan && p.whiteIndex !== undefined ? (
                         <button
                           onClick={() => onSelectMoveIndex(p.whiteIndex!)}
-                          className={`px-1.5 py-0.5 rounded text-left transition w-full ${
-                            viewingIndex === p.whiteIndex
-                              ? 'bg-[#3d3a36] text-[#81b64c] font-bold'
-                              : 'text-zinc-200 hover:bg-[#2b2926]'
-                          }`}
+                          className={`px-1.5 py-0.5 rounded text-left transition w-full ${viewingIndex === p.whiteIndex
+                            ? 'bg-[#3d3a36] text-[#81b64c] font-bold'
+                            : 'text-zinc-200 hover:bg-[#2b2926]'
+                            }`}
                         >
                           {p.whiteSan}
                         </button>
@@ -247,11 +386,10 @@ export const VsComputerPanel: React.FC<VsComputerPanelProps> = ({
                       {p.blackSan && p.blackIndex !== undefined ? (
                         <button
                           onClick={() => onSelectMoveIndex(p.blackIndex!)}
-                          className={`px-1.5 py-0.5 rounded text-left transition w-full ${
-                            viewingIndex === p.blackIndex
-                              ? 'bg-[#3d3a36] text-[#81b64c] font-bold'
-                              : 'text-zinc-200 hover:bg-[#2b2926]'
-                          }`}
+                          className={`px-1.5 py-0.5 rounded text-left transition w-full ${viewingIndex === p.blackIndex
+                            ? 'bg-[#3d3a36] text-[#81b64c] font-bold'
+                            : 'text-zinc-200 hover:bg-[#2b2926]'
+                            }`}
                         >
                           {p.blackSan}
                         </button>
