@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Chessboard } from 'react-chessboard';
 import { Chess, Square, PieceSymbol } from 'chess.js';
-import { BoardArrow, PieceColor, MoveQuality } from '../../types/chess';
+import { BoardArrow, PieceColor, MoveQuality, BoardThemeId, BOARD_THEMES } from '../../types/chess';
 
 interface ChessBoardContainerProps {
   game: Chess;
@@ -14,6 +14,7 @@ interface ChessBoardContainerProps {
   lastMove?: { from: Square; to: Square; quality?: MoveQuality } | null;
   wrongMoveSquare?: Square | null;
   maxWidthClass?: string;
+  boardTheme?: BoardThemeId;
 }
 
 export const ChessBoardContainer: React.FC<ChessBoardContainerProps> = ({
@@ -26,8 +27,10 @@ export const ChessBoardContainer: React.FC<ChessBoardContainerProps> = ({
   allowBothSides = false,
   lastMove,
   wrongMoveSquare = null,
-  maxWidthClass = 'max-w-[684px]'
+  maxWidthClass = 'max-w-[684px]',
+  boardTheme = 'classic-wood'
 }) => {
+  const activeTheme = BOARD_THEMES.find(t => t.id === boardTheme) || BOARD_THEMES[0];
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [possibleMoves, setPossibleMoves] = useState<Square[]>([]);
 
@@ -153,9 +156,9 @@ export const ChessBoardContainer: React.FC<ChessBoardContainerProps> = ({
         customSquareStyles={customSquareStyles}
         areArrowsAllowed={true}
         snapToCursor={true}
-        // Classic Brown Wooden Chessboard colors
-        customDarkSquareStyle={{ backgroundColor: '#b58863' }}
-        customLightSquareStyle={{ backgroundColor: '#f0d9b5' }}
+        // Dynamic Board Theme colors
+        customDarkSquareStyle={{ backgroundColor: activeTheme.darkSquare }}
+        customLightSquareStyle={{ backgroundColor: activeTheme.lightSquare }}
         customBoardStyle={{
           borderRadius: '2px',
           boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)'

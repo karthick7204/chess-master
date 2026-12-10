@@ -9,8 +9,10 @@ import { PracticeBoardPanel } from './components/Practice/PracticeBoardPanel';
 import { OpeningTrainerView } from './components/Openings/OpeningTrainerView';
 import { SettingsModal } from './components/Modals/SettingsModal';
 import { GameOverModal } from './components/Modals/GameOverModal';
+import { GameReviewModal } from './components/Modals/GameReviewModal';
 import { AdaptiveDrillsModal } from './components/Modals/AdaptiveDrillsModal';
 import { CoachMasterclassModal } from './components/Modals/CoachMasterclassModal';
+import { analyzeGameForReview, GameReviewReport } from './services/gameReviewService';
 import { AdaptiveCoachService } from './services/adaptiveCoachService';
 import { detectGamePhase } from './services/tacticalAnalyzer';
 import { CoachPhase } from './types/learning';
@@ -53,6 +55,8 @@ interface StoredMove {
   quality?: MoveQuality;
 }
 
+const BOARD_THEME_STORAGE_KEY = 'chess_studio_board_theme_v1';
+
 const INITIAL_SETTINGS: GameSettings = {
   playerColor: 'w',
   difficulty: 3,
@@ -60,7 +64,18 @@ const INITIAL_SETTINGS: GameSettings = {
   voiceEnabled: true,
   autoPlayCoach: true,
   showArrows: true,
-  showThreats: true
+  showThreats: true,
+  boardTheme: (() => {
+    try {
+      const saved = localStorage.getItem(BOARD_THEME_STORAGE_KEY);
+      if (saved === 'classic-wood' || saved === 'tournament-green' || saved === 'ocean-slate') {
+        return saved;
+      }
+    } catch {
+      // ignore
+    }
+    return 'classic-wood';
+  })()
 };
 
 export const App: React.FC = () => {
@@ -96,6 +111,23 @@ export const App: React.FC = () => {
   // Coach Masterclass Modal State (Opening, Middlegame, Endgame)
   const [isMasterclassOpen, setIsMasterclassOpen] = useState(false);
   const [masterclassPhase, setMasterclassPhase] = useState<CoachPhase>('opening');
+
+  // Post-Game Review & Accuracy Report State
+  const [isGameReviewOpen, setIsGameReviewOpen] = useState(false);
+  const [gameReviewReport, setGameReviewReport] = useState<GameReviewReport | null>(null);
+
+  const handleOpenGameReview = useCallback(() => {
+    const fens =
+      activeTab === 'vs-computer' ? vsFenHistoryRef.current : fenHistoryRef.current;
+    const moves =
+      activeTab === 'vs-computer' ? vsMovesRecordRef.current : movesRecordRef.current;
+    if (moves.length === 0) return;
+    const report = analyzeGameForReview(fens, moves);
+    setGameReviewReport(report);
+    setGameOver(g => ({ ...g, isOpen: false }));
+    setVsGameOver(g => ({ ...g, isOpen: false }));
+    setIsGameReviewOpen(true);
+  }, [activeTab]);
 
   const coachTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const analysisTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1182,6 +1214,21 @@ export const App: React.FC = () => {
             </span>
           </button>
 
+          {(activeTab === 'coach' || activeTab === 'vs-computer') && (
+            <button
+              onClick={handleOpenGameReview}
+              disabled={
+                activeTab === 'vs-computer'
+                  ? vsMovesRecordRef.current.length === 0
+                  : movesRecord.length === 0
+              }
+              className="px-3 py-1 rounded bg-[#262522] hover:bg-[#312e2b] disabled:opacity-35 disabled:pointer-events-none text-xs font-semibold text-sky-400 border border-sky-500/30 transition"
+              title="Run Post-Game Review & Accuracy Analysis"
+            >
+              🔍 Review
+            </button>
+          )}
+
           {activeTab !== 'openings' && (
             <button
               onClick={() => {
@@ -1194,22 +1241,20 @@ export const App: React.FC = () => {
               {activeTab === 'practice' ? 'Reset Board' : 'New Game'}
             </button>
           )}
-          {activeTab === 'coach' && (
-            <button
-              onClick={() => setIsSettingsOpen(true)}
-              className="p-1.5 rounded text-zinc-400 hover:text-white hover:bg-[#312e2b] transition"
-              title="Settings"
-            >
-              <Settings className="w-4 h-4" />
-            </button>
-          )}
+          <button
+            onClick={() => setIsSettingsOpen(true)}
+            className="p-1.5 rounded text-zinc-400 hover:text-white hover:bg-[#312e2b] transition"
+            title="Settings & Board Themes"
+          >
+            <Settings className="w-4 h-4" />
+          </button>
         </div>
       </header>
 
       {/* Main Container */}
       {activeTab === 'openings' ? (
         <main className="h-[calc(100dvh-53px)] max-w-[1720px] w-full mx-auto px-3 lg:px-5 py-2.5 overflow-hidden">
-          <OpeningTrainerView />
+          <OpeningTrainerView boardTheme={settings.boardTheme} />
         </main>
       ) : (
         <main className="flex-1 max-w-[1600px] w-full mx-auto p-4 lg:p-6 grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
@@ -1273,6 +1318,7 @@ export const App: React.FC = () => {
                       isEngineThinking={isEngineThinking}
                       playerColor={settings.playerColor}
                       lastMove={currentLastMove}
+                      boardTheme={settings.boardTheme}
                     />
                   </div>
                 </div>
@@ -1411,6 +1457,7 @@ export const App: React.FC = () => {
                       isEngineThinking={vsIsEngineThinking}
                       playerColor={vsPlayerColor}
                       lastMove={vsCurrentLastMove}
+                      boardTheme={settings.boardTheme}
                     />
                   </div>
                 </div>
@@ -1554,6 +1601,7 @@ export const App: React.FC = () => {
                       isEngineThinking={false}
                       allowBothSides={true}
                       lastMove={practiceLastMove}
+                      boardTheme={settings.boardTheme}
                     />
                   </div>
                 </div>
@@ -1742,6 +1790,13 @@ export const App: React.FC = () => {
         onSave={newS => {
           setSettings(newS);
           VoiceService.setEnabled(newS.voiceEnabled);
+          if (newS.boardTheme) {
+            try {
+              localStorage.setItem(BOARD_THEME_STORAGE_KEY, newS.boardTheme);
+            } catch {
+              // ignore
+            }
+          }
         }}
       />
 
@@ -1754,8 +1809,19 @@ export const App: React.FC = () => {
         opponentName={activeTab === 'coach' ? currentPersonality.name : vsBot.name}
         isVsMode={activeTab === 'vs-computer'}
         onPlayAgain={() => (activeTab === 'coach' ? startNewGame() : startNewVsGame())}
+        onOpenReview={handleOpenGameReview}
         onOpenDrills={() => setIsDrillsModalOpen(true)}
         diagnosticFocus={primaryWeakness.title}
+      />
+
+      {/* Post-Game Review & Accuracy Modal */}
+      <GameReviewModal
+        isOpen={isGameReviewOpen}
+        onClose={() => setIsGameReviewOpen(false)}
+        report={gameReviewReport}
+        playerColor={activeTab === 'vs-computer' ? vsPlayerColor : settings.playerColor}
+        opponentName={activeTab === 'vs-computer' ? vsBot.name : currentPersonality.name}
+        boardTheme={settings.boardTheme}
       />
 
       {/* Adaptive Drills & Concept Lessons Modal */}

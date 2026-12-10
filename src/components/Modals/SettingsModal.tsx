@@ -1,7 +1,7 @@
 import React from 'react';
-import { GameSettings } from '../../types/chess';
+import { GameSettings, BOARD_THEMES } from '../../types/chess';
 import { COACH_PERSONALITIES } from '../../data/personalities';
-import { X, Volume2, Shield, Eye, Users } from 'lucide-react';
+import { X, Volume2, Shield, Eye, Users, Palette } from 'lucide-react';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -57,11 +57,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div
                   key={p.id}
                   onClick={() => setLocalSettings(s => ({ ...s, personalityId: p.id }))}
-                  className={`p-3 rounded-xl border cursor-pointer transition flex items-center gap-3 ${
-                    localSettings.personalityId === p.id
-                      ? 'bg-sky-500/10 border-sky-500/50 shadow-sm'
-                      : 'bg-slate-800/40 border-slate-800 hover:border-slate-700'
-                  }`}
+                  className={`p-3 rounded-xl border cursor-pointer transition flex items-center gap-3 ${localSettings.personalityId === p.id
+                    ? 'bg-sky-500/10 border-sky-500/50 shadow-sm'
+                    : 'bg-slate-800/40 border-slate-800 hover:border-slate-700'
+                    }`}
                 >
                   <span className="text-2xl">{p.avatar}</span>
                   <div className="flex-1">
@@ -108,11 +107,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <button
                 type="button"
                 onClick={() => setLocalSettings(s => ({ ...s, playerColor: 'w' }))}
-                className={`py-2 px-3 rounded-xl font-bold text-xs border transition flex items-center justify-center gap-2 ${
-                  localSettings.playerColor === 'w'
-                    ? 'bg-slate-100 text-slate-900 border-white shadow'
-                    : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white'
-                }`}
+                className={`py-2 px-3 rounded-xl font-bold text-xs border transition flex items-center justify-center gap-2 ${localSettings.playerColor === 'w'
+                  ? 'bg-slate-100 text-slate-900 border-white shadow'
+                  : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white'
+                  }`}
               >
                 <span>⚪ White (Moves First)</span>
               </button>
@@ -120,14 +118,49 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <button
                 type="button"
                 onClick={() => setLocalSettings(s => ({ ...s, playerColor: 'b' }))}
-                className={`py-2 px-3 rounded-xl font-bold text-xs border transition flex items-center justify-center gap-2 ${
-                  localSettings.playerColor === 'b'
-                    ? 'bg-slate-800 text-white border-slate-600 shadow'
-                    : 'bg-slate-800/40 text-slate-400 border-slate-800 hover:text-white'
-                }`}
+                className={`py-2 px-3 rounded-xl font-bold text-xs border transition flex items-center justify-center gap-2 ${localSettings.playerColor === 'b'
+                  ? 'bg-slate-800 text-white border-slate-600 shadow'
+                  : 'bg-slate-800/40 text-slate-400 border-slate-800 hover:text-white'
+                  }`}
               >
                 <span>⚫ Black (Coach First)</span>
               </button>
+            </div>
+          </div>
+
+          {/* Board Theme Selection */}
+          <div>
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
+              <Palette className="w-3.5 h-3.5 text-amber-400" />
+              Board Theme
+            </label>
+            <div className="grid grid-cols-3 gap-2.5">
+              {BOARD_THEMES.map(theme => {
+                const isSelected = (localSettings.boardTheme || 'classic-wood') === theme.id;
+                return (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    onClick={() => setLocalSettings(s => ({ ...s, boardTheme: theme.id }))}
+                    className={`p-2.5 rounded-xl border transition flex flex-col items-center gap-2 ${
+                      isSelected
+                        ? 'bg-emerald-500/15 border-emerald-500 text-white shadow-md'
+                        : 'bg-slate-800/50 border-slate-800 hover:border-slate-700 text-slate-300'
+                    }`}
+                  >
+                    {/* 2x2 Mini Board Swatch */}
+                    <div className="w-10 h-10 rounded-md overflow-hidden grid grid-cols-2 grid-rows-2 border border-black/40 shadow-sm">
+                      <div style={{ backgroundColor: theme.lightSquare }} />
+                      <div style={{ backgroundColor: theme.darkSquare }} />
+                      <div style={{ backgroundColor: theme.darkSquare }} />
+                      <div style={{ backgroundColor: theme.lightSquare }} />
+                    </div>
+                    <span className="text-[11px] font-bold text-center leading-tight">
+                      {theme.name}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 

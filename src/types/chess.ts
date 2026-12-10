@@ -184,6 +184,36 @@ export const TIME_CONTROLS: TimeControl[] = [
   { id: '30+0', name: '30 min', label: '30 min • Classical', category: 'classical', initialSeconds: 1800, incrementSeconds: 0, icon: '⏳' }
 ];
 
+export type BoardThemeId = 'classic-wood' | 'tournament-green' | 'ocean-slate';
+
+export interface BoardTheme {
+  id: BoardThemeId;
+  name: string;
+  lightSquare: string;
+  darkSquare: string;
+}
+
+export const BOARD_THEMES: BoardTheme[] = [
+  {
+    id: 'classic-wood',
+    name: 'Classic Wood',
+    lightSquare: '#f0d9b5',
+    darkSquare: '#b58863'
+  },
+  {
+    id: 'tournament-green',
+    name: 'Tournament Green',
+    lightSquare: '#eeeed2',
+    darkSquare: '#769656'
+  },
+  {
+    id: 'ocean-slate',
+    name: 'Ocean Slate',
+    lightSquare: '#dee3e6',
+    darkSquare: '#8ca2ad'
+  }
+];
+
 export interface GameSettings {
   playerColor: PieceColor;
   difficulty: number; // 1 (800 ELO) to 5 (2200 ELO)
@@ -192,4 +222,5 @@ export interface GameSettings {
   autoPlayCoach: boolean;
   showArrows: boolean;
   showThreats: boolean;
+  boardTheme?: BoardThemeId;
 }

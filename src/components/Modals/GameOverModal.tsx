@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import confetti from 'canvas-confetti';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw, Search } from 'lucide-react';
 import { CoachCommentary } from '../../types/chess';
 
 interface GameOverModalProps {
@@ -11,6 +11,7 @@ interface GameOverModalProps {
   opponentName?: string;
   isVsMode?: boolean;
   onPlayAgain: () => void;
+  onOpenReview?: () => void;
   onOpenDrills?: () => void;
   diagnosticFocus?: string;
 }
@@ -23,6 +24,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   opponentName = 'Computer',
   isVsMode = false,
   onPlayAgain,
+  onOpenReview,
   onOpenDrills,
   diagnosticFocus = 'Piece Safety'
 }) => {
@@ -109,13 +111,25 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           </div>
         )}
 
-        <button
-          onClick={onPlayAgain}
-          className="w-full py-3 px-4 rounded-xl text-sm font-bold bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-400 hover:to-emerald-400 text-slate-950 shadow-lg flex items-center justify-center gap-2 transition"
-        >
-          <RotateCcw className="w-4 h-4" />
-          Play Another Game
-        </button>
+        <div className="space-y-2.5">
+          {onOpenReview && (
+            <button
+              onClick={onOpenReview}
+              className="w-full py-2.5 px-4 rounded-xl text-sm font-extrabold bg-[#81b64c] hover:bg-[#95c95e] text-white shadow-lg flex items-center justify-center gap-2 transition"
+            >
+              <Search className="w-4 h-4" />
+              <span>Game Review & Accuracy</span>
+            </button>
+          )}
+
+          <button
+            onClick={onPlayAgain}
+            className="w-full py-3 px-4 rounded-xl text-sm font-bold bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-400 hover:to-emerald-400 text-slate-950 shadow-lg flex items-center justify-center gap-2 transition"
+          >
+            <RotateCcw className="w-4 h-4" />
+            Play Another Game
+          </button>
+        </div>
       </div>
     </div>
   );

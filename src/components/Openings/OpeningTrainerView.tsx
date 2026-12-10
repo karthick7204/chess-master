@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { Chess, Square, PieceSymbol } from 'chess.js';
 import confetti from 'canvas-confetti';
 import { OPENINGS, Opening, Variation } from '../../data/openings';
-import { BoardArrow } from '../../types/chess';
+import { BoardArrow, BoardThemeId } from '../../types/chess';
 import { ChessBoardContainer } from '../Board/ChessBoardContainer';
 import { SoundService } from '../../services/soundService';
 import { getCapturedPieces, PIECE_ICONS } from '../../utils/chessUtils';
@@ -55,7 +55,13 @@ function playMoveAudio(chessAfter: Chess, executedMove: { captured?: string; san
   }
 }
 
-export const OpeningTrainerView: React.FC = () => {
+interface OpeningTrainerViewProps {
+  boardTheme?: BoardThemeId;
+}
+
+export const OpeningTrainerView: React.FC<OpeningTrainerViewProps> = ({
+  boardTheme = 'classic-wood'
+}) => {
   // Two-step flow: 'catalog' (All Openings directory) -> 'course' (Learn / Practice setup)
   const [view, setView] = useState<'catalog' | 'course'>('catalog');
 
@@ -664,6 +670,7 @@ export const OpeningTrainerView: React.FC = () => {
               lastMove={lastMove}
               wrongMoveSquare={view === 'course' ? wrongMoveState?.targetSquare || null : null}
               maxWidthClass="max-w-full"
+              boardTheme={boardTheme}
             />
           </div>
 
